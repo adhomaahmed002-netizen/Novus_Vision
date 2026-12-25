@@ -144,7 +144,7 @@ class MainActivity : Activity() {
             setPadding(dp(10), 0, 0, 0)
         }
         brandText.addView(label("Novus Vision", 17f, white, true))
-        brandText.addView(label("ATLAS 3S  ·  v71", 9f, muted, true))
+        brandText.addView(label("ATLAS 3S  ·  v73", 9f, muted, true))
         brandRow.addView(brandText, LinearLayout.LayoutParams(0, dp(42), 1f))
         brandRow.addView(action("⋮", "more_options", R.id.more_button) {
             showMoreMenu(brandRow.getChildAt(brandRow.childCount - 1))
@@ -203,26 +203,6 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        val discover = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(Color.rgb(29, 25, 46), dp(22).toFloat(), Color.rgb(54, 47, 77))
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-        }
-        val discoverTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        discoverTop.addView(label("DISCOVER", 10f, Color.rgb(193, 181, 255), true), LinearLayout.LayoutParams(0, dp(20), 1f))
-        discoverTop.addView(label("PLAY STORE", 9f, muted, true))
-        discover.addView(discoverTop)
-        discover.addView(label("A bigger world of apps.", 20f, white, true), LinearLayout.LayoutParams(-1, dp(31)))
-        discover.addView(label("Explore games, tools and experiences.", 11f, muted), LinearLayout.LayoutParams(-1, dp(22)))
-        val openStore = action("Open Google Play Store  ↗", "open_play_store", R.id.discover_store_button) { openStore() }
-        openStore.background = rounded(Color.rgb(86, 70, 150), dp(13).toFloat())
-        val openStoreParams = LinearLayout.LayoutParams(-1, dp(38))
-        openStoreParams.setMargins(0, dp(10), 0, 0)
-        discover.addView(openStore, openStoreParams)
-        val discoverParams = LinearLayout.LayoutParams(-1, -2)
-        discoverParams.setMargins(0, 0, 0, dp(16))
-        content.addView(discover, discoverParams)
-
         val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         section.addView(label("Your apps", 18f, white, true), LinearLayout.LayoutParams(0, dp(34), 1f))
         appCount = label(apps.size.toString() + " installed", 10f, muted)
@@ -247,24 +227,45 @@ class MainActivity : Activity() {
         chipsScroll.addView(categoryRow)
         content.addView(chipsScroll)
 
-        val shelf = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(Color.rgb(16, 19, 27), dp(24).toFloat(), Color.rgb(35, 39, 52))
-            setPadding(dp(7), dp(10), dp(7), dp(12))
+        val shelf = FrameLayout(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            clipChildren = false
+            clipToPadding = false
         }
-        val shelfHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        shelfHeader.addView(label("APP LIBRARY", 9f, muted, true), LinearLayout.LayoutParams(0, dp(22), 1f))
-        shelfHeader.addView(label("Tap to launch", 9f, muted))
-        shelf.addView(shelfHeader)
+        val discover = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(Color.rgb(34, 25, 43), dp(24).toFloat(), Color.rgb(65, 47, 68))
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+        }
+        val discoverTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        discoverTop.addView(label("DISCOVER", 10f, Color.rgb(242, 174, 183), true), LinearLayout.LayoutParams(0, dp(22), 1f))
+        discoverTop.addView(label("GOOGLE PLAY", 9f, muted, true))
+        discover.addView(discoverTop)
+        discover.addView(label("Explore something new.", 19f, white, true), LinearLayout.LayoutParams(-1, dp(34)))
+        discover.addView(label("Games, apps and experiences.", 11f, muted), LinearLayout.LayoutParams(-1, dp(24)))
+        val openStore = action("Open Google Play  ↗", "open_play_store", R.id.discover_store_button) { openStore() }
+        openStore.background = rounded(Color.rgb(116, 69, 91), dp(14).toFloat())
+        val openStoreParams = LinearLayout.LayoutParams(-1, dp(40))
+        openStoreParams.setMargins(0, dp(12), 0, 0)
+        discover.addView(openStore, openStoreParams)
+
+        val rowsNeeded = ((apps.size.coerceAtLeast(1) + 2) / 3)
+        val stageHeight = maxOf(470, rowsNeeded * 142 + 30)
+        val discoverParams = FrameLayout.LayoutParams(-1, dp(198), Gravity.CENTER)
+        discoverParams.setMargins(dp(12), 0, dp(12), 0)
+        shelf.addView(discover, discoverParams)
+
         grid = GridLayout(this).apply {
             id = R.id.apps_grid
-            columnCount = if (resources.configuration.screenWidthDp >= 350) 3 else 2
+            columnCount = 3
             useDefaultMargins = false
             alignmentMode = GridLayout.ALIGN_BOUNDS
-            setPadding(0, dp(2), 0, dp(4))
+            setPadding(0, dp(5), 0, dp(8))
+            clipChildren = false
+            clipToPadding = false
         }
-        shelf.addView(grid, LinearLayout.LayoutParams(-1, -2))
-        content.addView(shelf)
+        shelf.addView(grid, FrameLayout.LayoutParams(-1, -1))
+        content.addView(shelf, LinearLayout.LayoutParams(-1, dp(stageHeight)))
         content.addView(label("NOVUS VISION  ·  YOUR SPACE", 9f, muted, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(14), 0, dp(8))
@@ -340,8 +341,8 @@ class MainActivity : Activity() {
         }
         appCount.text = filtered.size.toString() + " / " + apps.size + " apps"
         val columns = grid.columnCount.coerceAtLeast(2)
-        val availableDp = resources.configuration.screenWidthDp - 42
-        val cellWidth = dp((availableDp / columns).coerceAtLeast(82))
+        val availableDp = resources.configuration.screenWidthDp - 34
+        val cellWidth = dp((availableDp / columns).coerceAtLeast(96))
         filtered.forEachIndexed { index, app ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -370,7 +371,7 @@ class MainActivity : Activity() {
                 setPadding(dp(7), dp(7), dp(7), dp(7))
             }
             iconFrame.addView(icon, FrameLayout.LayoutParams(-1, -1))
-            tile.addView(iconFrame, LinearLayout.LayoutParams(dp(62), dp(62)))
+            tile.addView(iconFrame, LinearLayout.LayoutParams(dp(76), dp(76)))
             val appLabel = label(app.label, 10f, white, true).apply {
                 gravity = Gravity.CENTER
                 maxLines = 2
@@ -378,14 +379,14 @@ class MainActivity : Activity() {
                 setPadding(dp(1), dp(4), dp(1), 0)
             }
             tile.addView(appLabel, LinearLayout.LayoutParams(-1, dp(32)))
-            val wave = sin(index * 0.78)
-            val diagonal = sin(index * 0.52 + 0.65)
-            tile.translationY = (wave * dp(10)).toFloat()
-            tile.translationX = (diagonal * dp(11)).toFloat()
+            val wave = sin(index * 0.72)
+            val diagonal = sin(index * 0.48 + 0.9)
+            tile.translationY = (wave * dp(14)).toFloat()
+            tile.translationX = (diagonal * dp(16)).toFloat()
             tile.rotation = (sin(index * 0.7) * 1.6).toFloat()
             grid.addView(tile, GridLayout.LayoutParams().apply {
                 width = cellWidth
-                height = dp(106)
+                height = dp(142)
                 setMargins(dp(1), dp(2), dp(1), dp(2))
             })
         }
@@ -472,7 +473,7 @@ class MainActivity : Activity() {
         popup.menu.add("About Novus Atlas 3S").setOnMenuItemClickListener {
             AlertDialog.Builder(this)
                 .setTitle("Novus Atlas 3S")
-                .setMessage("Novus Vision · Version 71.0\nA headset-inspired Android launcher.")
+                .setMessage("Novus Vision · Version 73.0\nA headset-inspired Android launcher.")
                 .setPositiveButton("Done", null)
                 .show()
             true

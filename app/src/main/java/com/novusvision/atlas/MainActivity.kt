@@ -122,7 +122,7 @@ class MainActivity : Activity() {
             setHintTextColor(muted)
             setTextColor(Color.WHITE)
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             background = rounded(panel, dp(16).toFloat())
             setPadding(dp(16), 0, dp(16), 0)
         }
@@ -182,7 +182,7 @@ class MainActivity : Activity() {
             (selectedCategory == "All" || it.category == selectedCategory) &&
             it.label.contains(query, true)
         }
-        val width = (resources.displayMetrics.widthPixels - dp(120)) / 4
+        val cellWidth = (resources.displayMetrics.widthPixels - dp(120)) / 4
         filtered.forEach { app ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -199,7 +199,7 @@ class MainActivity : Activity() {
             val label = text(app.label, 10f, Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
             tile.addView(label, LinearLayout.LayoutParams(-1, dp(34)))
             grid.addView(tile, GridLayout.LayoutParams().apply {
-                width = width.coerceAtLeast(dp(66)); height = dp(104)
+                width = cellWidth.coerceAtLeast(dp(66)); height = dp(104)
                 setMargins(dp(2), dp(2), dp(2), dp(2))
             })
         }

@@ -54,7 +54,7 @@ class LauncherFlowTests {
 
     @Test
     fun test3_userStyleStressSearchFiltersAndQuickControls() {
-        onView(withId(R.id.search_input)).perform(replaceText("novus_test_no_app_7391"))
+        onView(withId(R.id.search_input)).perform(replaceText("novus_test_no_app_7391"), closeSoftKeyboard())
         onView(withText("No matching apps")).check(matches(isDisplayed()))
         onView(withId(R.id.search_input)).perform(replaceText(""), closeSoftKeyboard())
         onView(withContentDescription("category_games")).perform(click())

@@ -2,11 +2,7 @@
 
 **A headset-inspired Android launcher project.**
 
-Novus Vision is the project behind **Novus Atlas 3S (2026)**, an Android launcher concept shaped by the spatial home-screen experience of Meta Quest and Horizon OS.
-
-The goal is to bring that clean, immersive, app-first layout to an ordinary Android phone, while keeping it lightweight and genuinely useful.
-
-> Novus Vision is a launcher project, not a replacement operating system. It does not require root access.
+Novus Vision is the project behind **Novus Atlas 3S (2026)**, a native Android launcher shaped by the spatial home-screen experience of Meta Quest and Horizon OS.
 
 ## Project identity
 
@@ -14,65 +10,48 @@ The goal is to bring that clean, immersive, app-first layout to an ordinary Andr
 |---|---|
 | **Novus Vision** | Project and brand |
 | **Novus Atlas 3S (2026)** | Android launcher app |
-| **Novus Vision OS** | Visual design language and interface |
+| **Novus Vision OS** | Visual design language |
 
-## Vision
+## Current build
 
-A home screen that feels less like a grid of phone icons and more like a personal app space:
+The repository now contains the first native Android implementation:
 
-- A dark, landscape-first interface inspired by headset home environments.
-- Floating app tiles with clear labels.
-- A central discovery area and a compact navigation rail.
-- A dock for frequently used apps.
-- Real device information, including the clock and battery level.
-- A layout that remains usable on a regular Android display.
+- Discovers installed launcher apps using Android's package manager.
+- Opens apps directly.
+- Searches the app library and filters apps into Games, Social, Media, and Tools.
+- Shows live 24-hour time and battery percentage.
+- Includes a shortcut to Android Settings.
+- Registers as a selectable Android Home app.
+- Uses a dark, headset-inspired interface.
+- Does not require root.
 
-## Planned capabilities
-
-The intended launcher experience includes:
-
-- Discovering apps installed on the device.
-- Opening apps directly.
-- Searching and filtering the app library.
-- Navigating between app pages.
-- Quick-launch dock shortcuts.
-- A shortcut to Android system settings.
-- Live time and battery information.
-- A responsive layout for portrait and landscape orientations.
-- Optional support for setting Novus Atlas 3S as the device's default Home app.
-
-These are project goals, not a claim that every feature is already implemented.
+The first build is an early foundation. The full spatial design, discovery cards, dock customization, and additional navigation features remain in development.
 
 ## Target platform
 
-- **Device reference:** OPPO CPH1969
+- **Reference device:** OPPO CPH1969
 - **Android:** Android 11 / ColorOS 11.1
-- **App type:** Native Android launcher
-- **Root required:** No
+- **Minimum Android:** Android 6.0 (API 23)
+- **Build:** Debug APK, version 71.0
 
-Compatibility with other Android devices will be evaluated as development progresses.
+## Build an APK
 
-## Development status
+Every push to `main` starts the GitHub Actions workflow:
 
-**Early development / project setup.**
+1. Open the repository's **Actions** tab.
+2. Select **Build Novus Atlas 3S APK**.
+3. Open the latest successful run.
+4. Download the `Novus-Atlas-3S-v71-debug` artifact.
+5. Extract the ZIP and install `app-debug.apk` on your Android device.
 
-The repository is the home for the native Android implementation and its build workflow. A working, installable APK has not yet been published from this repository.
-
-## Build
-
-Build instructions will be added once the native Android project and Gradle configuration are committed.
+The workflow uses GitHub-hosted runners and uploads the APK as a temporary build artifact. Debug builds are for testing, not Play Store release.
 
 ## Project principles
 
-1. **Real functionality first.** App tiles should represent apps on the device and launch them, not remain decorative placeholders.
-2. **Lightweight by design.** Keep the launcher focused and avoid unnecessary background work.
-3. **Respect Android.** Use standard Android APIs and permissions, with no root requirement.
-4. **Be transparent.** Clearly distinguish implemented features from planned features.
-5. **Keep the identity consistent.** Novus Vision is the project; Novus Atlas 3S is the launcher.
-
-## Naming
-
-The original project name was **NovusVision Beta**. The current project identity is **Novus Vision**, with **Novus Atlas 3S (2026)** as the launcher name.
+1. Real installed apps, not hardcoded placeholders.
+2. Lightweight implementation and standard Android APIs.
+3. No root requirement.
+4. Clear distinction between working features and planned features.
 
 ---
 

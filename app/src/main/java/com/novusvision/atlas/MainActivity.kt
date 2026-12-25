@@ -27,7 +27,7 @@ class MainActivity : Activity() {
     private val apps = mutableListOf<AppEntry>()
     private var selectedCategory = "All"
     private var query = ""
-    private lateinit var grid: GridLayout
+    private lateinit var grid: FrameLayout
     private lateinit var clock: TextView
     private lateinit var battery: TextView
     private lateinit var searchInput: EditText
@@ -43,7 +43,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -105,212 +105,145 @@ class MainActivity : Activity() {
         }
 
     private fun buildScreen() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
-            setPadding(dp(16), dp(5), dp(16), dp(4))
-        }
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
 
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            clipChildren = false
+            clipToPadding = false
+        }
+        val w = resources.displayMetrics.widthPixels
+        val h = resources.displayMetrics.heightPixels
+
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(43, 25, 43), Color.rgb(36, 35, 63), Color.rgb(87, 36, 43))
+            ).apply { cornerRadius = dp(12).toFloat() }
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            alpha = 0.94f
+        }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        top.addView(label("Top charts     Categories     Wishlist", 7f, Color.LTGRAY), LinearLayout.LayoutParams(0, dp(17), 1f))
+        top.addView(label("⌕  Search", 8f, Color.LTGRAY))
+        panel.addView(top)
+        panel.addView(label("Meta Quest Store", 13f, white, true), LinearLayout.LayoutParams(-1, dp(24)))
+        panel.addView(label("Featured experiences and apps", 8f, muted), LinearLayout.LayoutParams(-1, dp(17)))
+        val featured = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val featuredNames = apps.take(4).ifEmpty { emptyList() }
+        featuredNames.forEach { app ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(Color.rgb(43, 47, 62), dp(7).toFloat())
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+            }
+            val im = ImageView(this).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.CENTER_CROP }
+            card.addView(im, LinearLayout.LayoutParams(-1, dp(36)))
+            card.addView(label(app.label.take(15), 6f, white, true), LinearLayout.LayoutParams(-1, dp(15)))
+            val cp = LinearLayout.LayoutParams(0, dp(56), 1f)
+            cp.setMargins(dp(2), 0, dp(2), 0)
+            featured.addView(card, cp)
+        }
+        panel.addView(featured, LinearLayout.LayoutParams(-1, dp(58)))
+        val see = label("See all     •     Discover more", 7f, Color.LTGRAY).apply { gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL }
+        panel.addView(see, LinearLayout.LayoutParams(-1, dp(17)))
+        root.addView(panel, FrameLayout.LayoutParams((w * 0.43f).toInt(), (h * 0.47f).toInt(), Gravity.TOP or Gravity.LEFT).apply {
+            leftMargin = (w * 0.335f).toInt()
+            topMargin = (h * 0.22f).toInt()
+        })
+
+        grid = FrameLayout(this).apply { id = R.id.apps_grid; clipChildren = false; clipToPadding = false }
+        root.addView(grid, FrameLayout.LayoutParams(-1, -1))
+
+        val rail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        val railItems = listOf(
+            "⌕" to "Search",
+            "☷" to "Library",
+            "≡" to "Sort and filter",
+            "▣" to "Store"
+        )
+        railItems.forEachIndexed { index, item ->
+            val v = label(item.first, 21f, if (index == 3) Color.rgb(227, 145, 55) else Color.LTGRAY, true).apply {
+                gravity = Gravity.CENTER
+                contentDescription = item.second
+                isClickable = true
+                setOnClickListener {
+                    when (index) {
+                        0 -> showSearch()
+                        1 -> openLibrary()
+                        2 -> showFilterMenu(this)
+                        3 -> openStore()
+                    }
+                }
+            }
+            rail.addView(v, LinearLayout.LayoutParams(dp(38), dp(40)))
+        }
+        root.addView(rail, FrameLayout.LayoutParams(dp(42), dp(176), Gravity.LEFT or Gravity.CENTER_VERTICAL).apply {
+            leftMargin = (w * 0.135f).toInt()
+            topMargin = dp(8)
+        })
+
+        val more = label("⋮", 28f, Color.LTGRAY, true).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+            contentDescription = "More options"
+            setOnClickListener { showMoreMenu(this) }
+        }
+        root.addView(more, FrameLayout.LayoutParams(dp(42), dp(80), Gravity.RIGHT or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = (w * 0.055f).toInt()
+        })
+
+        clock = label("--:--", 11f, Color.LTGRAY, true).apply { gravity = Gravity.CENTER }
+        battery = label("--%", 10f, Color.LTGRAY, true).apply { gravity = Gravity.CENTER }
         val status = LinearLayout(this).apply {
-            id = R.id.quick_controls_button
-            contentDescription = "quick_controls"
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = rounded(Color.rgb(19, 21, 29), dp(18).toFloat())
-            isClickable = true
-            isFocusable = true
+            addView(battery, LinearLayout.LayoutParams(dp(34), dp(22)))
+            addView(label("  ϟ  ", 9f, Color.LTGRAY))
+            addView(clock, LinearLayout.LayoutParams(dp(75), dp(22)))
+            addView(label("  ◉", 9f, Color.LTGRAY))
             setOnClickListener { showQuickControls() }
         }
-        clock = label("--:--", 12f, white, true)
-        battery = label("--%", 12f, white, true)
-        status.addView(label("●", 8f, Color.rgb(112, 218, 164)), LinearLayout.LayoutParams(dp(12), dp(30)))
-        status.addView(clock, LinearLayout.LayoutParams(0, dp(30), 1f))
-        status.addView(label("⌁", 14f, muted), LinearLayout.LayoutParams(dp(22), dp(30)))
-        status.addView(battery, LinearLayout.LayoutParams(-2, dp(30)))
-        root.addView(status, LinearLayout.LayoutParams(-1, dp(32)))
-
-        val brandRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(7))
-        }
-        val logo = label("N", 19f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
-            background = rounded(accent, dp(13).toFloat())
-        }
-        brandRow.addView(logo, LinearLayout.LayoutParams(dp(38), dp(38)))
-        val brandText = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), 0, 0, 0)
-        }
-        brandText.addView(label("Novus Vision", 17f, white, true))
-        brandText.addView(label("ATLAS 3S  ·  v73", 9f, muted, true))
-        brandRow.addView(brandText, LinearLayout.LayoutParams(0, dp(42), 1f))
-        brandRow.addView(action("⋮", "more_options", R.id.more_button) {
-            showMoreMenu(brandRow.getChildAt(brandRow.childCount - 1))
-        }, LinearLayout.LayoutParams(dp(42), dp(40)))
-        root.addView(brandRow)
-
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        val searchAction = action("⌕", "search_button", R.id.search_button) {
-            searchInput.requestFocus()
-            val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-            imm.showSoftInput(searchInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
-        }
-        val libraryAction = action("▦  Library", "library_button", R.id.library_button) { openLibrary() }
-        val storeAction = action("▣  Store", "store_button", R.id.store_button) { openStore() }
-        val filterAction = action("≡", "filter_button", R.id.filter_button) {
-            showFilterMenu(toolbar.getChildAt(3))
-        }
-        listOf(searchAction, libraryAction, storeAction, filterAction).forEachIndexed { index, view ->
-            val params = LinearLayout.LayoutParams(0, dp(42), if (index == 1 || index == 2) 1.35f else 0.8f)
-            if (index > 0) params.setMargins(dp(6), 0, 0, 0)
-            toolbar.addView(view, params)
-        }
-        root.addView(toolbar)
-
-        mainScroll = ScrollView(this).apply {
-            isFillViewport = false
-            clipToPadding = false
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-
-        searchInput = EditText(this).apply {
-            id = R.id.search_input
-            contentDescription = "search_input"
-            hint = "Search your apps"
-            setHintTextColor(muted)
-            setTextColor(white)
-            textSize = 14f
-            setSingleLine(true)
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-            background = rounded(panel, dp(16).toFloat())
-            setPadding(dp(15), 0, dp(15), 0)
-        }
-        val searchParams = LinearLayout.LayoutParams(-1, dp(46))
-        searchParams.setMargins(0, 0, 0, dp(12))
-        content.addView(searchInput, searchParams)
-        searchInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                query = s?.toString().orEmpty()
-                renderApps()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
-
-        val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        section.addView(label("Your apps", 18f, white, true), LinearLayout.LayoutParams(0, dp(34), 1f))
-        appCount = label(apps.size.toString() + " installed", 10f, muted)
-        appCount.id = R.id.app_count
-        section.addView(appCount)
-        content.addView(section)
-
-        val chipsScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        categoryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(11)) }
-        listOf("All", "Games", "Social", "Media", "Tools").forEach { category ->
-            val chip = action(category, "category_" + category.lowercase(), 0) {
-                selectedCategory = category
-                refreshChips()
-                renderApps()
-            }
-            chip.tag = category
-            chip.background = rounded(if (category == selectedCategory) accent else panel, dp(14).toFloat())
-            val params = LinearLayout.LayoutParams(-2, dp(32))
-            params.setMargins(0, 0, dp(7), 0)
-            categoryRow.addView(chip, params)
-        }
-        chipsScroll.addView(categoryRow)
-        content.addView(chipsScroll)
-
-        val shelf = FrameLayout(this).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            clipChildren = false
-            clipToPadding = false
-        }
-        val discover = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(Color.rgb(34, 25, 43), dp(24).toFloat(), Color.rgb(65, 47, 68))
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-        }
-        val discoverTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        discoverTop.addView(label("DISCOVER", 10f, Color.rgb(242, 174, 183), true), LinearLayout.LayoutParams(0, dp(22), 1f))
-        discoverTop.addView(label("GOOGLE PLAY", 9f, muted, true))
-        discover.addView(discoverTop)
-        discover.addView(label("Explore something new.", 19f, white, true), LinearLayout.LayoutParams(-1, dp(34)))
-        discover.addView(label("Games, apps and experiences.", 11f, muted), LinearLayout.LayoutParams(-1, dp(24)))
-        val openStore = action("Open Google Play  ↗", "open_play_store", R.id.discover_store_button) { openStore() }
-        openStore.background = rounded(Color.rgb(116, 69, 91), dp(14).toFloat())
-        val openStoreParams = LinearLayout.LayoutParams(-1, dp(40))
-        openStoreParams.setMargins(0, dp(12), 0, 0)
-        discover.addView(openStore, openStoreParams)
-
-        val rowsNeeded = ((apps.size.coerceAtLeast(1) + 2) / 3)
-        val stageHeight = maxOf(470, rowsNeeded * 142 + 30)
-        val discoverParams = FrameLayout.LayoutParams(-1, dp(198), Gravity.CENTER)
-        discoverParams.setMargins(dp(12), 0, dp(12), 0)
-        shelf.addView(discover, discoverParams)
-
-        grid = GridLayout(this).apply {
-            id = R.id.apps_grid
-            columnCount = 3
-            useDefaultMargins = false
-            alignmentMode = GridLayout.ALIGN_BOUNDS
-            setPadding(0, dp(5), 0, dp(8))
-            clipChildren = false
-            clipToPadding = false
-        }
-        shelf.addView(grid, FrameLayout.LayoutParams(-1, -1))
-        content.addView(shelf, LinearLayout.LayoutParams(-1, dp(stageHeight)))
-        content.addView(label("NOVUS VISION  ·  YOUR SPACE", 9f, muted, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, dp(8))
-        })
-        mainScroll.addView(content)
-        root.addView(mainScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(status, FrameLayout.LayoutParams(dp(190), dp(25), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(3) })
 
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = rounded(Color.rgb(17, 19, 27), dp(21).toFloat())
-            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = rounded(Color.rgb(4, 5, 8), dp(18).toFloat())
+            setPadding(dp(5), dp(2), dp(5), dp(2))
         }
-        val dockItems = listOf(
-            Triple("⌂\nHome", "home_button", R.id.home_button),
-            Triple("▦\nApps", "dock_library_button", R.id.dock_library_button),
-            Triple("▣\nStore", "dock_store_button", R.id.dock_store_button),
-            Triple("◉\nAlerts", "notifications_button", R.id.notifications_button),
-            Triple("⚙\nSettings", "settings_button", R.id.settings_button)
-        )
-        dockItems.forEach { item ->
-            val view = label(item.first, 10f, if (item.third == R.id.home_button) Color.rgb(205, 194, 255) else muted, true).apply {
-                id = item.third
-                contentDescription = item.second
+        val dockSymbols = listOf("◉", "▣", "▦", "♟", "☷", "♟")
+        dockSymbols.forEachIndexed { index, symbol ->
+            val item = label(symbol, if (index == 2) 20f else 15f, if (index == 2) Color.rgb(174, 139, 255) else Color.rgb(105, 109, 120), true).apply {
                 gravity = Gravity.CENTER
                 isClickable = true
-                isFocusable = true
                 setOnClickListener {
-                    when (item.third) {
-                        R.id.home_button -> { selectedCategory = "All"; searchInput.setText(""); mainScroll.smoothScrollTo(0, 0); refreshChips() }
-                        R.id.dock_library_button -> openLibrary()
-                        R.id.dock_store_button -> openStore()
-                        R.id.notifications_button -> openNotifications()
-                        R.id.settings_button -> openSettings()
+                    when (index) {
+                        0 -> openSettings()
+                        1 -> openStore()
+                        2 -> openLibrary()
+                        3 -> { selectedCategory = "Social"; renderApps() }
+                        4 -> showQuickControls()
+                        5 -> openNotifications()
                     }
                 }
             }
-            dock.addView(view, LinearLayout.LayoutParams(0, dp(48), 1f))
+            dock.addView(item, LinearLayout.LayoutParams(dp(36), dp(34)))
         }
-        root.addView(dock, LinearLayout.LayoutParams(-1, dp(58)))
+        root.addView(dock, FrameLayout.LayoutParams(dp(230), dp(38), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = dp(24)
+        })
 
         setContentView(root)
         updateStatus()
         renderApps()
-        @Suppress("DEPRECATION")
         window.decorView.postDelayed(object : Runnable {
             override fun run() {
                 if (!isFinishing) {
@@ -319,6 +252,13 @@ class MainActivity : Activity() {
                 }
             }
         }, 1000)
+    }
+
+    private fun showSearch() {
+        val field = EditText(this).apply { hint = "Search apps"; setSingleLine(true) }
+        AlertDialog.Builder(this).setTitle("Search").setView(field)
+            .setPositiveButton("Done") { _, _ -> query = field.text.toString(); renderApps() }
+            .setNegativeButton("Cancel", null).show()
     }
 
     private fun refreshChips() {
@@ -339,74 +279,65 @@ class MainActivity : Activity() {
             (selectedCategory == "All" || it.category == selectedCategory) &&
                 it.label.contains(query, true)
         }
-        appCount.text = filtered.size.toString() + " / " + apps.size + " apps"
-        val columns = grid.columnCount.coerceAtLeast(2)
-        val availableDp = resources.configuration.screenWidthDp - 34
-        val cellWidth = dp((availableDp / columns).coerceAtLeast(96))
-        filtered.forEachIndexed { index, app ->
+        val w = resources.displayMetrics.widthPixels
+        val h = resources.displayMetrics.heightPixels
+        val iconSize = (w * 0.058f).toInt().coerceIn(dp(42), dp(68))
+        val tileWidth = (w * 0.105f).toInt().coerceIn(dp(64), dp(96))
+        val positions = listOf(
+            0.35f to 0.20f, 0.47f to 0.205f, 0.59f to 0.20f, 0.72f to 0.19f,
+            0.29f to 0.405f, 0.41f to 0.415f, 0.53f to 0.40f, 0.65f to 0.405f, 0.78f to 0.40f,
+            0.35f to 0.64f, 0.47f to 0.655f, 0.59f to 0.64f, 0.72f to 0.635f
+        )
+        filtered.take(positions.size).forEachIndexed { index, app ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(2), dp(5), dp(2), dp(5))
+                setPadding(0, 0, 0, 0)
                 isClickable = true
                 isFocusable = true
                 contentDescription = "app_" + app.label
                 setOnClickListener {
-                    val launch = packageManager.getLaunchIntentForPackage(app.packageName)
-                    if (launch != null) {
-                        try { startActivity(launch) }
-                        catch (_: Exception) { Toast.makeText(this@MainActivity, "Could not open " + app.label, Toast.LENGTH_SHORT).show() }
-                    } else {
-                        Toast.makeText(this@MainActivity, "App cannot be opened", Toast.LENGTH_SHORT).show()
-                    }
+                    packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
                 }
             }
             val iconFrame = FrameLayout(this).apply {
-                background = rounded(Color.rgb(29, 33, 46), dp(22).toFloat())
+                background = rounded(Color.rgb(31, 34, 44), dp(13).toFloat())
                 elevation = dp(2).toFloat()
             }
             val icon = ImageView(this).apply {
                 setImageDrawable(app.icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(dp(7), dp(7), dp(7), dp(7))
+                setPadding(dp(2), dp(2), dp(2), dp(2))
             }
             iconFrame.addView(icon, FrameLayout.LayoutParams(-1, -1))
-            tile.addView(iconFrame, LinearLayout.LayoutParams(dp(76), dp(76)))
-            val appLabel = label(app.label, 10f, white, true).apply {
+            tile.addView(iconFrame, LinearLayout.LayoutParams(iconSize, iconSize))
+            val appLabel = label("✦ " + app.label, 8f, white, true).apply {
                 gravity = Gravity.CENTER
-                maxLines = 2
+                maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(1), dp(4), dp(1), 0)
             }
-            tile.addView(appLabel, LinearLayout.LayoutParams(-1, dp(32)))
-            val wave = sin(index * 0.72)
-            val diagonal = sin(index * 0.48 + 0.9)
-            tile.translationY = (wave * dp(14)).toFloat()
-            tile.translationX = (diagonal * dp(16)).toFloat()
-            tile.rotation = (sin(index * 0.7) * 1.6).toFloat()
-            grid.addView(tile, GridLayout.LayoutParams().apply {
-                width = cellWidth
-                height = dp(142)
-                setMargins(dp(1), dp(2), dp(1), dp(2))
+            tile.addView(appLabel, LinearLayout.LayoutParams(tileWidth, dp(17)))
+            val pos = positions[index]
+            val x = (w * pos.first).toInt() - tileWidth / 2
+            val y = (h * pos.second).toInt()
+            grid.addView(tile, FrameLayout.LayoutParams(tileWidth, iconSize + dp(20)).apply {
+                leftMargin = x
+                topMargin = y
             })
         }
         if (filtered.isEmpty()) {
-            val empty = label("No matching apps", 13f, muted)
-            empty.id = R.id.empty_state
-            empty.gravity = Gravity.CENTER
-            grid.addView(empty, GridLayout.LayoutParams().apply {
-                width = -1
-                height = dp(70)
-                columnSpec = GridLayout.spec(0, columns)
-            })
+            val empty = label("No matching apps", 11f, muted).apply { gravity = Gravity.CENTER }
+            grid.addView(empty, FrameLayout.LayoutParams(dp(150), dp(30), Gravity.CENTER))
         }
     }
 
     private fun openLibrary() {
-        selectedCategory = "All"
-        if (::searchInput.isInitialized) searchInput.setText("")
-        refreshChips()
-        if (::mainScroll.isInitialized) mainScroll.smoothScrollTo(0, 0)
+        val names = apps.map { it.label }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("App Library")
+            .setItems(names) { _, which ->
+                val app = apps.getOrNull(which) ?: return@setItems
+                packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
+            }.setNegativeButton("Close", null).show()
     }
 
     private fun openStore() {

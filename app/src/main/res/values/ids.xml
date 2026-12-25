@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="quick_controls_button" type="id"/>
+    <item name="more_button" type="id"/>
+    <item name="search_button" type="id"/>
+    <item name="library_button" type="id"/>
+    <item name="store_button" type="id"/>
+    <item name="filter_button" type="id"/>
+    <item name="search_input" type="id"/>
+    <item name="discover_store_button" type="id"/>
+    <item name="app_count" type="id"/>
+    <item name="apps_grid" type="id"/>
+    <item name="empty_state" type="id"/>
+    <item name="home_button" type="id"/>
+    <item name="dock_library_button" type="id"/>
+    <item name="dock_store_button" type="id"/>
+    <item name="notifications_button" type="id"/>
+    <item name="settings_button" type="id"/>
+</resources>

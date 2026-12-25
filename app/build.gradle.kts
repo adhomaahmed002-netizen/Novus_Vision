@@ -9,8 +9,8 @@ android {
         applicationId = "com.novusvision.atlas"
         minSdk = 23
         targetSdk = 30
-        versionCode = 72
-        versionName = "72.0"
+        versionCode = 73
+        versionName = "73.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

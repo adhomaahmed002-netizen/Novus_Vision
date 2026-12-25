@@ -378,10 +378,11 @@ class MainActivity : Activity() {
                 setPadding(dp(1), dp(4), dp(1), 0)
             }
             tile.addView(appLabel, LinearLayout.LayoutParams(-1, dp(32)))
-            val wave = sin(index * 0.82)
-            tile.translationY = (wave * dp(7)).toFloat()
-            tile.translationX = (sin(index * 0.63) * dp(3)).toFloat()
-            tile.rotation = (sin(index * 0.75) * 1.25).toFloat()
+            val wave = sin(index * 0.78)
+            val diagonal = sin(index * 0.52 + 0.65)
+            tile.translationY = (wave * dp(10)).toFloat()
+            tile.translationX = (diagonal * dp(11)).toFloat()
+            tile.rotation = (sin(index * 0.7) * 1.6).toFloat()
             grid.addView(tile, GridLayout.LayoutParams().apply {
                 width = cellWidth
                 height = dp(106)

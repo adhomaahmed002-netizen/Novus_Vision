@@ -118,46 +118,9 @@ class MainActivity : Activity() {
         val w = resources.displayMetrics.widthPixels
         val h = resources.displayMetrics.heightPixels
 
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(43, 25, 43), Color.rgb(36, 35, 63), Color.rgb(87, 36, 43))
-            ).apply { cornerRadius = dp(12).toFloat() }
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            alpha = 0.94f
-        }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(label("Top charts     Categories     Wishlist", 7f, Color.LTGRAY), LinearLayout.LayoutParams(0, dp(17), 1f))
-        top.addView(label("⌕  Search", 8f, Color.LTGRAY))
-        panel.addView(top)
-        panel.addView(label("Meta Quest Store", 13f, white, true), LinearLayout.LayoutParams(-1, dp(24)))
-        panel.addView(label("Featured experiences and apps", 8f, muted), LinearLayout.LayoutParams(-1, dp(17)))
-        val featured = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val featuredNames = apps.take(4).ifEmpty { emptyList() }
-        featuredNames.forEach { app ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background = rounded(Color.rgb(43, 47, 62), dp(7).toFloat())
-                setPadding(dp(3), dp(3), dp(3), dp(3))
-            }
-            val im = ImageView(this).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.CENTER_CROP }
-            card.addView(im, LinearLayout.LayoutParams(-1, dp(36)))
-            card.addView(label(app.label.take(15), 6f, white, true), LinearLayout.LayoutParams(-1, dp(15)))
-            val cp = LinearLayout.LayoutParams(0, dp(56), 1f)
-            cp.setMargins(dp(2), 0, dp(2), 0)
-            featured.addView(card, cp)
-        }
-        panel.addView(featured, LinearLayout.LayoutParams(-1, dp(58)))
-        val see = label("See all     •     Discover more", 7f, Color.LTGRAY).apply { gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL }
-        panel.addView(see, LinearLayout.LayoutParams(-1, dp(17)))
-        root.addView(panel, FrameLayout.LayoutParams((w * 0.43f).toInt(), (h * 0.47f).toInt(), Gravity.TOP or Gravity.LEFT).apply {
-            leftMargin = (w * 0.335f).toInt()
-            topMargin = (h * 0.22f).toInt()
-        })
-
         grid = FrameLayout(this).apply { id = R.id.apps_grid; clipChildren = false; clipToPadding = false }
         root.addView(grid, FrameLayout.LayoutParams(-1, -1))
+
 
         val rail = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -281,12 +244,13 @@ class MainActivity : Activity() {
         }
         val w = resources.displayMetrics.widthPixels
         val h = resources.displayMetrics.heightPixels
-        val iconSize = (w * 0.058f).toInt().coerceIn(dp(42), dp(68))
-        val tileWidth = (w * 0.105f).toInt().coerceIn(dp(64), dp(96))
+        val iconSize = (w * 0.058f).toInt().coerceIn(dp(58), dp(78))
+        val tileWidth = (w * 0.105f).toInt().coerceIn(dp(76), dp(108))
+        // Three floating rows: 4 top, 5 middle, 4 bottom.
         val positions = listOf(
-            0.35f to 0.20f, 0.47f to 0.205f, 0.59f to 0.20f, 0.72f to 0.19f,
-            0.29f to 0.405f, 0.41f to 0.415f, 0.53f to 0.40f, 0.65f to 0.405f, 0.78f to 0.40f,
-            0.35f to 0.64f, 0.47f to 0.655f, 0.59f to 0.64f, 0.72f to 0.635f
+            0.35f to 0.205f, 0.47f to 0.215f, 0.59f to 0.205f, 0.72f to 0.19f,
+            0.29f to 0.405f, 0.41f to 0.415f, 0.53f to 0.395f, 0.65f to 0.415f, 0.79f to 0.40f,
+            0.35f to 0.635f, 0.47f to 0.655f, 0.59f to 0.635f, 0.72f to 0.625f
         )
         filtered.take(positions.size).forEachIndexed { index, app ->
             val tile = LinearLayout(this).apply {
@@ -301,13 +265,13 @@ class MainActivity : Activity() {
                 }
             }
             val iconFrame = FrameLayout(this).apply {
-                background = rounded(Color.rgb(31, 34, 44), dp(13).toFloat())
+                background = rounded(Color.TRANSPARENT, dp(18).toFloat())
                 elevation = dp(2).toFloat()
             }
             val icon = ImageView(this).apply {
                 setImageDrawable(app.icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(dp(2), dp(2), dp(2), dp(2))
+                setPadding(0, 0, 0, 0)
             }
             iconFrame.addView(icon, FrameLayout.LayoutParams(-1, -1))
             tile.addView(iconFrame, LinearLayout.LayoutParams(iconSize, iconSize))

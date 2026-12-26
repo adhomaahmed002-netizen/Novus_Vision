@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private var selectedCategory = "All"
     private var query = ""
     private var currentPage = 0
+    private var pageDirection = 1
     private var pageCount = 1
     private lateinit var grid: FrameLayout
     private lateinit var clock: TextView
@@ -118,6 +119,18 @@ class MainActivity : Activity() {
             setOnClickListener { onClick() }
         }
 
+    private fun imageAction(resourceName: String, description: String, size: Int, onClick: () -> Unit): ImageView =
+        ImageView(this).apply {
+            val resourceId = resources.getIdentifier(resourceName, "drawable", packageName)
+            if (resourceId != 0) setImageResource(resourceId)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = description
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            setOnClickListener { onClick() }
+        }
+
     private fun buildScreen() {
         val screen = object : FrameLayout(this) {
             private var startX = 0f
@@ -168,24 +181,16 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        val railItems = listOf("⌕" to "Search", "☷" to "Library", "≡" to "Sort and filter", "▣" to "Store")
-        railItems.forEachIndexed { index, item ->
-            val v = label(item.first, 21f, if (index == 3) Color.rgb(227, 145, 55) else Color.LTGRAY, true).apply {
-                gravity = Gravity.CENTER
-                contentDescription = item.second
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    when (index) {
-                        0 -> showSearch()
-                        1 -> openLibrary()
-                        2 -> showFilterMenu(this)
-                        3 -> openStore()
-                    }
-                }
-            }
-            rail.addView(v, LinearLayout.LayoutParams(dp(38), dp(42)))
+        val railItems = listOf(
+            Triple("ic_search", "Search", { showSearch() }),
+            Triple("ic_apps", "Library", { openLibrary() }),
+            Triple("ic_filter", "Sort and filter", { showFilterMenu(rail) }),
+            Triple("ic_store", "Store", { openStore() })
+        )
+        railItems.forEach { item ->
+            rail.addView(imageAction(item.first, item.second, dp(26), item.third), LinearLayout.LayoutParams(dp(42), dp(48)))
         }
+
         screen.addView(rail, FrameLayout.LayoutParams(dp(42), dp(184), Gravity.LEFT or Gravity.CENTER_VERTICAL).apply {
             leftMargin = (resources.displayMetrics.widthPixels * 0.135f).toInt()
         })
@@ -231,25 +236,18 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(4, 5, 8), dp(18).toFloat())
             setPadding(dp(5), dp(2), dp(5), dp(2))
         }
-        val dockSymbols = listOf("◉", "▣", "▦", "♟", "☷", "♟")
-        dockSymbols.forEachIndexed { index, symbol ->
-            val item = label(symbol, if (index == 2) 20f else 15f, if (index == 2) Color.rgb(235, 177, 185) else Color.rgb(105, 109, 120), true).apply {
-                gravity = Gravity.CENTER
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    when (index) {
-                        0 -> openSettings()
-                        1 -> openStore()
-                        2 -> openLibrary()
-                        3 -> { selectedCategory = "Social"; currentPage = 0; renderApps() }
-                        4 -> showQuickControls()
-                        5 -> openNotifications()
-                    }
-                }
-            }
-            dock.addView(item, LinearLayout.LayoutParams(dp(38), dp(34)))
+        val dockItems = listOf(
+            Triple("ic_profile", "Profile", { showMoreMenu(dock) }),
+            Triple("ic_store", "Store", { openStore() }),
+            Triple("ic_apps", "App library", { openLibrary() }),
+            Triple("ic_people", "Social apps", { selectedCategory = "Social"; currentPage = 0; renderApps() }),
+            Triple("ic_settings", "Quick controls", { showQuickControls() }),
+            Triple("ic_notifications", "Notifications", { openNotifications() })
+        )
+        dockItems.forEach { item ->
+            dock.addView(imageAction(item.first, item.second, dp(21), item.third), LinearLayout.LayoutParams(dp(38), dp(34)))
         }
+
         screen.addView(dock, FrameLayout.LayoutParams(dp(238), dp(40), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = dp(24)
         })
@@ -277,6 +275,7 @@ class MainActivity : Activity() {
         if (pageCount <= 1) return
         val next = (currentPage + delta).coerceIn(0, pageCount - 1)
         if (next != currentPage) {
+            pageDirection = if (delta > 0) 1 else -1
             currentPage = next
             renderApps()
         }
@@ -329,6 +328,15 @@ class MainActivity : Activity() {
                 elevation = dp(2).toFloat()
                 contentDescription = app.label + " icon"
             }
+            val row = index / 4
+            val col = index % 4
+            val inwardScale = when (row) {
+                0 -> listOf(0.82f, 0.94f, 0.94f, 0.82f)[col]
+                1 -> listOf(0.82f, 0.94f, 1.0f, 0.94f, 0.82f)[col]
+                else -> listOf(0.82f, 0.94f, 0.94f, 0.82f)[col]
+            }
+            icon.scaleX = inwardScale
+            icon.scaleY = inwardScale
             tile.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize))
 
             val appLabel = label(app.label, 8.5f, white, true).apply {
@@ -347,12 +355,20 @@ class MainActivity : Activity() {
                 leftMargin = x
                 topMargin = y
             })
+            tile.translationY = dp(38 * pageDirection).toFloat()
+            tile.alpha = 0f
+            tile.scaleX = 0.92f
+            tile.scaleY = 0.92f
+            tile.animate().translationY(0f).alpha(1f).scaleX(1f).scaleY(1f)
+                .setStartDelay(index * 18L).setDuration(430L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
         }
 
         if (pageApps.isEmpty()) {
             val empty = label("No installed user apps match this view", 11f, muted).apply { gravity = Gravity.CENTER }
             grid.addView(empty, FrameLayout.LayoutParams(dp(260), dp(34), Gravity.CENTER))
         }
+        pageDirection = 1
         updatePageIndicator()
     }
 

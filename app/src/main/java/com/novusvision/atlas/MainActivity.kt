@@ -237,12 +237,12 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(2), dp(5), dp(2))
         }
         val dockItems = listOf(
-            Triple("ic_profile", "Profile", { showMoreMenu(dock) }),
+            Triple("ic_profile", "Profile", { showProfilePanel() }),
             Triple("ic_store", "Store", { openStore() }),
             Triple("ic_apps", "App library", { openLibrary() }),
-            Triple("ic_people", "Social apps", { selectedCategory = "Social"; currentPage = 0; renderApps() }),
+            Triple("ic_people", "People and social apps", { showPeoplePanel() }),
             Triple("ic_settings", "Quick controls", { showQuickControls() }),
-            Triple("ic_notifications", "Notifications", { openNotifications() })
+            Triple("ic_notifications", "Notifications", { showNotificationsPanel() })
         )
         dockItems.forEach { item ->
             dock.addView(imageAction(item.first, item.second, dp(21), item.third), LinearLayout.LayoutParams(dp(38), dp(34)))
@@ -330,13 +330,15 @@ class MainActivity : Activity() {
             }
             val row = index / 4
             val col = index % 4
-            val inwardScale = when (row) {
-                0 -> listOf(0.82f, 0.94f, 0.94f, 0.82f)[col]
-                1 -> listOf(0.82f, 0.94f, 1.0f, 0.94f, 0.82f)[col]
-                else -> listOf(0.82f, 0.94f, 0.94f, 0.82f)[col]
-            }
+            val horizontal = ((pos.first - 0.54f) / 0.27f).coerceIn(-1f, 1f)
+            val inwardScale = 1f - (abs(horizontal) * 0.17f)
             icon.scaleX = inwardScale
             icon.scaleY = inwardScale
+            icon.rotationY = -horizontal * 27f
+            icon.cameraDistance = dp(1500).toFloat() * resources.displayMetrics.density
+            icon.translationZ = (1f - abs(horizontal)) * dp(12)
+            icon.pivotX = iconSize / 2f
+            icon.pivotY = iconSize / 2f
             tile.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize))
 
             val appLabel = label(app.label, 8.5f, white, true).apply {
@@ -355,13 +357,14 @@ class MainActivity : Activity() {
                 leftMargin = x
                 topMargin = y
             })
-            tile.translationY = dp(38 * pageDirection).toFloat()
+            tile.translationY = dp(54 * pageDirection).toFloat()
+            tile.translationX = dp(18 * pageDirection).toFloat()
             tile.alpha = 0f
-            tile.scaleX = 0.92f
-            tile.scaleY = 0.92f
-            tile.animate().translationY(0f).alpha(1f).scaleX(1f).scaleY(1f)
-                .setStartDelay(index * 18L).setDuration(430L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
+            tile.scaleX = 0.86f
+            tile.scaleY = 0.86f
+            tile.animate().translationY(0f).translationX(0f).alpha(1f).scaleX(1f).scaleY(1f)
+                .setStartDelay(index * 22L).setDuration(520L)
+                .setInterpolator(android.view.animation.PathInterpolator(0.18f, 0.82f, 0.25f, 1f)).start()
         }
 
         if (pageApps.isEmpty()) {
@@ -524,6 +527,47 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showProfilePanel() {
+        showCustomPopup("Profile") { body, dialog ->
+            body.addView(label("Novus Vision", 14f, white, true), LinearLayout.LayoutParams(-1, dp(30)))
+            body.addView(label("Atlas 3S · Personal app space", 11f, muted), LinearLayout.LayoutParams(-1, dp(26)))
+            body.addView(popupButton("Android account settings") {
+                dialog.dismiss()
+                startSystemSettings(Intent(Settings.ACTION_SYNC_SETTINGS))
+            }, LinearLayout.LayoutParams(-1, dp(42)).apply { setMargins(0, dp(8), 0, 0) })
+        }
+    }
+
+    private fun showPeoplePanel() {
+        showCustomPopup("People") { body, dialog ->
+            body.addView(label("Open a social app from your installed apps.", 11f, muted), LinearLayout.LayoutParams(-1, dp(30)))
+            val socialApps = apps.filter { it.category == "Social" }
+            if (socialApps.isEmpty()) {
+                body.addView(label("No supported social apps found.", 12f, muted), LinearLayout.LayoutParams(-1, dp(38)))
+            } else {
+                socialApps.take(8).forEach { app ->
+                    body.addView(popupButton(app.label) {
+                        dialog.dismiss()
+                        packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
+                    }, LinearLayout.LayoutParams(-1, dp(40)).apply { setMargins(0, dp(3), 0, dp(3)) })
+                }
+            }
+        }
+    }
+
+    private fun showNotificationsPanel() {
+        showCustomPopup("Notifications") { body, dialog ->
+            body.addView(label("Android controls app notifications. Novus does not read private notifications without explicit Android notification access.", 11f, muted), LinearLayout.LayoutParams(-1, dp(62)))
+            body.addView(popupButton("This app notification settings") {
+                dialog.dismiss()
+                startSystemSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }, LinearLayout.LayoutParams(-1, dp(42)).apply { setMargins(0, dp(6), 0, 0) })
+            body.addView(popupButton("Android notification settings") {
+                dialog.dismiss()
+                startSystemSettings(Intent("android.settings.NOTIFICATION_SETTINGS"))
+            }, LinearLayout.LayoutParams(-1, dp(42)).apply { setMargins(0, dp(5), 0, 0) })
+        }
+    }
     private fun openStore() {
         try {
             val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://home")).setPackage("com.android.vending")

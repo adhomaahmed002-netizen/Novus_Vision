@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private var currentPage = 0
     private var pageDirection = 1
     private var activeSection: String? = null
+    private var liveScrollOffset = 0f
     private var pageCount = 1
     private lateinit var grid: FrameLayout
     private lateinit var clock: TextView
@@ -155,11 +156,18 @@ class MainActivity : Activity() {
 
             override fun onTouchEvent(event: MotionEvent): Boolean {
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_UP -> {
-                        val dy = startY - event.y
-                        if (abs(dy) > dp(36)) changePage(if (dy > 0) 1 else -1)
+                    MotionEvent.ACTION_MOVE -> {
+                        val dy = event.y - startY
+                        liveScrollOffset = dy
+                        updateLiveScroll(dy)
                     }
-                    MotionEvent.ACTION_CANCEL -> return true
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        val dy = startY - event.y
+                        liveScrollOffset = 0f
+                        if (event.actionMasked == MotionEvent.ACTION_UP && abs(dy) > dp(54)) {
+                            changePage(if (dy > 0) 1 else -1)
+                        } else settleLiveScroll()
+                    }
                 }
                 return true
             }
@@ -333,6 +341,7 @@ class MainActivity : Activity() {
             tile.rotationY = -horizontal * 25f
             tile.cameraDistance = dp(1800).toFloat() * resources.displayMetrics.density
             val perspectiveScale = 0.84f + abs(horizontal) * 0.16f
+            tile.tag = perspectiveScale
             tile.scaleX = perspectiveScale
             tile.scaleY = perspectiveScale
             tile.translationZ = abs(horizontal) * dp(8)
@@ -361,7 +370,7 @@ class MainActivity : Activity() {
             tile.alpha = 0f
             tile.scaleX = 0.86f
             tile.scaleY = 0.86f
-            tile.animate().translationY(0f).translationX(0f).alpha(1f).scaleX(1f).scaleY(1f)
+            tile.animate().translationY(0f).translationX(0f).alpha(1f).scaleX(perspectiveScale).scaleY(perspectiveScale)
                 .setStartDelay(index * 22L).setDuration(520L)
                 .setInterpolator(android.view.animation.PathInterpolator(0.18f, 0.82f, 0.25f, 1f)).start()
         }
@@ -372,6 +381,39 @@ class MainActivity : Activity() {
         }
         pageDirection = 1
         updatePageIndicator()
+    }
+
+    private fun updateLiveScroll(offset: Float) {
+        if (!::grid.isInitialized) return
+        val travel = offset.coerceIn(-resources.displayMetrics.heightPixels * 0.72f, resources.displayMetrics.heightPixels * 0.72f)
+        val progress = (abs(travel) / resources.displayMetrics.heightPixels.toFloat()).coerceIn(0f, 0.72f)
+        val xPositions = floatArrayOf(0.35f,0.45f,0.55f,0.65f,0.30f,0.40f,0.50f,0.60f,0.70f,0.35f,0.45f,0.55f,0.65f)
+        for (index in 0 until grid.childCount) {
+            val tile = grid.getChildAt(index)
+            val horizontal = (((xPositions.getOrNull(index) ?: 0.5f) - 0.50f) / 0.20f).coerceIn(-1f,1f)
+            val baseScale = (tile.tag as? Float) ?: (0.84f + abs(horizontal)*0.16f)
+            val direction = if (travel > 0) 1f else -1f
+            tile.translationY = travel * 0.82f
+            tile.translationX = horizontal * progress * dp(10)
+            tile.rotationY = -horizontal * 25f + direction * progress * (1f-abs(horizontal)) * 9f
+            val liveScale = baseScale * (1f - progress * (0.10f + (1f-abs(horizontal))*0.06f))
+            tile.scaleX = liveScale
+            tile.scaleY = liveScale
+            tile.alpha = (1f - progress * 0.24f).coerceIn(0.65f,1f)
+        }
+    }
+
+    private fun settleLiveScroll() {
+        if (!::grid.isInitialized) return
+        val xPositions = floatArrayOf(0.35f,0.45f,0.55f,0.65f,0.30f,0.40f,0.50f,0.60f,0.70f,0.35f,0.45f,0.55f,0.65f)
+        for (index in 0 until grid.childCount) {
+            val tile=grid.getChildAt(index)
+            val horizontal=(((xPositions.getOrNull(index) ?: 0.5f)-0.50f)/0.20f).coerceIn(-1f,1f)
+            val baseScale=(tile.tag as? Float) ?: (0.84f+abs(horizontal)*0.16f)
+            tile.animate().translationY(0f).translationX(0f).rotationY(-horizontal*25f)
+                .scaleX(baseScale).scaleY(baseScale).alpha(1f).setDuration(180L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        }
     }
 
     private fun updatePageIndicator() {
